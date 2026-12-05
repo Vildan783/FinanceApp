@@ -22,7 +22,7 @@ internal data class MainUiState(
     val description: String = "",
     val type: TransactionType = TransactionType.EXPENSE,
     val balance: Int = 0,
-    val count: Int = 0,
+    val transactionCount: Int = 0,
     val transactions: List<Transaction> = emptyList(),
     val error: TransactionError? = null,
     val isLoading: Boolean = true,
@@ -58,7 +58,7 @@ internal fun reduce(state: MainUiState, event: MainUiEvent): MainUiState = when 
     is MainUiEvent.HistoryLoaded -> state.copy(
         transactions = event.transactions,
         balance = event.transactions.sumOf { it.signedAmount() }.toInt(),
-        count = event.transactions.size,
+        transactionCount = event.transactions.size,
         isLoading = false,
         error = if (state.error == TransactionError.DATABASE_ERROR) null else state.error,
     )

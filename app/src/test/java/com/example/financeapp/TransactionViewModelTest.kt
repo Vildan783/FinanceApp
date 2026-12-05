@@ -45,7 +45,7 @@ class TransactionViewModelTest {
         advanceUntilIdle()
 
         assertEquals(750, viewModel.uiState.balance)
-        assertEquals(2, viewModel.uiState.count)
+        assertEquals(2, viewModel.uiState.transactionCount)
         assertFalse(viewModel.uiState.isLoading)
     }
 
@@ -60,7 +60,7 @@ class TransactionViewModelTest {
         advanceUntilIdle()
 
         assertEquals(-250, viewModel.uiState.balance)
-        assertEquals(1, viewModel.uiState.count)
+        assertEquals(1, viewModel.uiState.transactionCount)
         assertEquals(1, viewModel.uiState.transactions.size)
         assertEquals("", viewModel.uiState.amount)
         assertEquals("", viewModel.uiState.description)

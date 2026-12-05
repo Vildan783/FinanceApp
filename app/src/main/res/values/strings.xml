@@ -22,4 +22,8 @@
     <string name="transaction_database_error">Не удалось загрузить операции</string>
     <string name="transaction_save_error">Не удалось сохранить операцию. Попробуйте ещё раз.</string>
     <string name="transaction_retry">Повторить</string>
+    <string name="transaction_count">Операций: %1$d</string>
+    <string name="settings_title">Настройки</string>
+    <string name="settings_show_balance">Показывать баланс</string>
+    <string name="settings_back">Назад</string>
 </resources>
