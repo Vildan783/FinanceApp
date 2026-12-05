@@ -8,6 +8,7 @@ internal enum class TransactionType {
 internal enum class TransactionError {
     INVALID_INPUT,
     AMOUNT_TOO_LARGE,
+    DATABASE_ERROR,
 }
 
 internal data class Transaction(
@@ -24,13 +25,21 @@ internal data class MainUiState(
     val count: Int = 0,
     val transactions: List<Transaction> = emptyList(),
     val error: TransactionError? = null,
+    val isLoading: Boolean = true,
+    val isSaving: Boolean = false,
+    val saveFailed: Boolean = false,
 )
 
 internal sealed interface MainUiEvent {
     data class AmountChanged(val value: String) : MainUiEvent
     data class DescriptionChanged(val value: String) : MainUiEvent
     data class TypeChanged(val type: TransactionType) : MainUiEvent
-    data class AddTransaction(val transaction: Transaction) : MainUiEvent
+    data class HistoryLoaded(val transactions: List<Transaction>) : MainUiEvent
+    data object LoadStarted : MainUiEvent
+    data object LoadFailed : MainUiEvent
+    data object SavingStarted : MainUiEvent
+    data object SaveSucceeded : MainUiEvent
+    data object SaveFailed : MainUiEvent
     data object InvalidTransaction : MainUiEvent
     data object AmountTooLarge : MainUiEvent
 }
@@ -46,31 +55,52 @@ internal fun reduce(state: MainUiState, event: MainUiEvent): MainUiState = when 
 
     is MainUiEvent.TypeChanged -> state.copy(type = event.type, error = null)
 
+    is MainUiEvent.HistoryLoaded -> state.copy(
+        transactions = event.transactions,
+        balance = event.transactions.sumOf { it.signedAmount() }.toInt(),
+        count = event.transactions.size,
+        isLoading = false,
+        error = if (state.error == TransactionError.DATABASE_ERROR) null else state.error,
+    )
+
+    MainUiEvent.LoadStarted -> state.copy(
+        isLoading = true,
+        error = null,
+        saveFailed = false,
+    )
+
+    MainUiEvent.LoadFailed -> state.copy(
+        isLoading = false,
+        error = TransactionError.DATABASE_ERROR,
+        saveFailed = false,
+    )
+
+    MainUiEvent.SavingStarted -> state.copy(
+        isSaving = true,
+        error = null,
+        saveFailed = false,
+    )
+
+    MainUiEvent.SaveSucceeded -> state.copy(
+        amount = "",
+        description = "",
+        isSaving = false,
+        error = null,
+        saveFailed = false,
+    )
+
+    MainUiEvent.SaveFailed -> state.copy(
+        isSaving = false,
+        error = TransactionError.DATABASE_ERROR,
+        saveFailed = true,
+    )
+
     MainUiEvent.InvalidTransaction -> state.copy(error = TransactionError.INVALID_INPUT)
 
     MainUiEvent.AmountTooLarge -> state.copy(error = TransactionError.AMOUNT_TOO_LARGE)
+}
 
-    is MainUiEvent.AddTransaction -> {
-        val transaction = event.transaction
-        require(transaction.amount > 0)
-        require(transaction.description.isNotBlank())
-        val change = if (transaction.type == TransactionType.INCOME) {
-            transaction.amount
-        } else {
-            -transaction.amount
-        }
-        val next = state.balance.toLong() + change
-        if (next !in Int.MIN_VALUE.toLong()..Int.MAX_VALUE.toLong()) {
-            state.copy(error = TransactionError.AMOUNT_TOO_LARGE)
-        } else {
-            state.copy(
-                amount = "",
-                description = "",
-                balance = next.toInt(),
-                count = state.count + 1,
-                transactions = state.transactions + transaction,
-                error = null,
-            )
-        }
-    }
+private fun Transaction.signedAmount(): Long = when (type) {
+    TransactionType.INCOME -> amount.toLong()
+    TransactionType.EXPENSE -> -amount.toLong()
 }

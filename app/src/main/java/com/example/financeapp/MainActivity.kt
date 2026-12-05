@@ -11,9 +11,16 @@ class MainActivity : ComponentActivity() {
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
         enableEdgeToEdge()
+        val repository = RoomTransactionRepository(
+            TransactionDatabase.open(applicationContext).transactionDao(),
+        )
         setContent {
             MaterialTheme {
-                TransactionScreen(viewModel = viewModel())
+                TransactionScreen(
+                    viewModel = viewModel(
+                        factory = TransactionViewModel.factory(repository),
+                    ),
+                )
             }
         }
     }

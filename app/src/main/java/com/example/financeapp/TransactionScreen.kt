@@ -18,6 +18,7 @@ import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
+import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.res.stringResource
@@ -47,6 +48,9 @@ internal fun TransactionScreen(viewModel: TransactionViewModel) {
                 text = stringResource(R.string.balance_summary, state.balance, state.count),
                 style = MaterialTheme.typography.headlineSmall,
             )
+            if (state.isLoading) {
+                Text(stringResource(R.string.transaction_loading))
+            }
             TransactionForm(viewModel = viewModel, state = state)
             if (state.transactions.isNotEmpty()) {
                 TransactionHistory(transactions = state.transactions)
@@ -85,9 +89,27 @@ private fun TransactionForm(viewModel: TransactionViewModel, state: MainUiState)
             label = { Text(stringResource(R.string.transaction_income)) },
         )
     }
-    val errorMessage = when (state.error) {
+    TransactionValidationError(error = state.error)
+    TransactionDatabaseError(viewModel = viewModel, state = state)
+    if (state.isSaving) {
+        Text(stringResource(R.string.transaction_saving))
+    }
+    Button(
+        onClick = viewModel::addTransaction,
+        enabled = !state.isSaving,
+        modifier = Modifier.fillMaxWidth(),
+    ) {
+        Text(stringResource(R.string.transaction_add))
+    }
+}
+
+@Composable
+@Suppress("FunctionNaming")
+private fun TransactionValidationError(error: TransactionError?) {
+    val errorMessage = when (error) {
         TransactionError.INVALID_INPUT -> R.string.transaction_invalid_input
         TransactionError.AMOUNT_TOO_LARGE -> R.string.transaction_amount_too_large
+        TransactionError.DATABASE_ERROR -> null
         null -> null
     }
     if (errorMessage != null) {
@@ -96,11 +118,26 @@ private fun TransactionForm(viewModel: TransactionViewModel, state: MainUiState)
             color = MaterialTheme.colorScheme.error,
         )
     }
-    Button(
-        onClick = viewModel::addTransaction,
-        modifier = Modifier.fillMaxWidth(),
-    ) {
-        Text(stringResource(R.string.transaction_add))
+}
+
+@Composable
+@Suppress("FunctionNaming")
+private fun TransactionDatabaseError(viewModel: TransactionViewModel, state: MainUiState) {
+    if (state.error != TransactionError.DATABASE_ERROR) return
+    Text(
+        text = stringResource(
+            if (state.saveFailed) {
+                R.string.transaction_save_error
+            } else {
+                R.string.transaction_database_error
+            },
+        ),
+        color = MaterialTheme.colorScheme.error,
+    )
+    if (!state.saveFailed) {
+        TextButton(onClick = viewModel::retry) {
+            Text(stringResource(R.string.transaction_retry))
+        }
     }
 }
 

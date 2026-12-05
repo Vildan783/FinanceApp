@@ -17,4 +17,9 @@
     <string name="transaction_amount_too_large">Сумма слишком велика</string>
     <string name="transaction_history_income">%1$s: +%2$d ₽</string>
     <string name="transaction_history_expense">%1$s: -%2$d ₽</string>
+    <string name="transaction_loading">Загрузка операций…</string>
+    <string name="transaction_saving">Сохранение…</string>
+    <string name="transaction_database_error">Не удалось загрузить операции</string>
+    <string name="transaction_save_error">Не удалось сохранить операцию. Попробуйте ещё раз.</string>
+    <string name="transaction_retry">Повторить</string>
 </resources>

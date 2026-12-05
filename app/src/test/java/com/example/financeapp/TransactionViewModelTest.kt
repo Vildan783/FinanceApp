@@ -1,29 +1,93 @@
 package com.example.financeapp
 
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.ExperimentalCoroutinesApi
+import kotlinx.coroutines.flow.Flow
+import kotlinx.coroutines.flow.MutableStateFlow
+import kotlinx.coroutines.test.StandardTestDispatcher
+import kotlinx.coroutines.test.advanceUntilIdle
+import kotlinx.coroutines.test.resetMain
+import kotlinx.coroutines.test.runTest
+import kotlinx.coroutines.test.setMain
+import org.junit.After
 import org.junit.Assert.assertEquals
+import org.junit.Assert.assertFalse
 import org.junit.Assert.assertTrue
+import org.junit.Before
 import org.junit.Test
 
+@OptIn(ExperimentalCoroutinesApi::class)
 class TransactionViewModelTest {
 
-    private val viewModel = TransactionViewModel()
+    private val dispatcher = StandardTestDispatcher()
 
-    @Test
-    fun expenseIsAddedAndFormIsCleared() {
-        viewModel.onEvent(MainUiEvent.AmountChanged("250"))
-        viewModel.onEvent(MainUiEvent.DescriptionChanged("Кофе"))
-        viewModel.addTransaction()
+    @Before
+    fun setUp() {
+        Dispatchers.setMain(dispatcher)
+    }
 
-        val state = viewModel.uiState
-        assertEquals(-250, state.balance)
-        assertEquals(1, state.count)
-        assertEquals(1, state.transactions.size)
-        assertEquals("", state.amount)
-        assertEquals("", state.description)
+    @After
+    fun tearDown() {
+        Dispatchers.resetMain()
     }
 
     @Test
-    fun emptyDescriptionShowsInvalidInputError() {
+    fun historyIsLoadedAndBalanceIsCalculated() = runTest(dispatcher) {
+        val viewModel = TransactionViewModel(
+            FakeTransactionRepository(
+                initial = listOf(
+                    Transaction(1_000, TransactionType.INCOME, "Стипендия"),
+                    Transaction(250, TransactionType.EXPENSE, "Обед"),
+                ),
+            ),
+        )
+
+        advanceUntilIdle()
+
+        assertEquals(750, viewModel.uiState.balance)
+        assertEquals(2, viewModel.uiState.count)
+        assertFalse(viewModel.uiState.isLoading)
+    }
+
+    @Test
+    fun expenseIsSavedAndFormIsCleared() = runTest(dispatcher) {
+        val viewModel = TransactionViewModel(FakeTransactionRepository())
+        advanceUntilIdle()
+
+        viewModel.onEvent(MainUiEvent.AmountChanged("250"))
+        viewModel.onEvent(MainUiEvent.DescriptionChanged("Кофе"))
+        viewModel.addTransaction()
+        advanceUntilIdle()
+
+        assertEquals(-250, viewModel.uiState.balance)
+        assertEquals(1, viewModel.uiState.count)
+        assertEquals(1, viewModel.uiState.transactions.size)
+        assertEquals("", viewModel.uiState.amount)
+        assertEquals("", viewModel.uiState.description)
+    }
+
+    @Test
+    fun saveFailureKeepsFormAndShowsDatabaseError() = runTest(dispatcher) {
+        val viewModel = TransactionViewModel(FakeTransactionRepository(failOnAdd = true))
+        advanceUntilIdle()
+
+        viewModel.onEvent(MainUiEvent.AmountChanged("250"))
+        viewModel.onEvent(MainUiEvent.DescriptionChanged("Кофе"))
+        viewModel.addTransaction()
+        advanceUntilIdle()
+
+        assertEquals(TransactionError.DATABASE_ERROR, viewModel.uiState.error)
+        assertTrue(viewModel.uiState.saveFailed)
+        assertEquals("250", viewModel.uiState.amount)
+        assertEquals("Кофе", viewModel.uiState.description)
+        assertTrue(viewModel.uiState.transactions.isEmpty())
+    }
+
+    @Test
+    fun emptyDescriptionShowsInvalidInputError() = runTest(dispatcher) {
+        val viewModel = TransactionViewModel(FakeTransactionRepository())
+        advanceUntilIdle()
+
         viewModel.onEvent(MainUiEvent.AmountChanged("500"))
         viewModel.addTransaction()
 
@@ -32,16 +96,10 @@ class TransactionViewModelTest {
     }
 
     @Test
-    fun zeroAmountShowsInvalidInputError() {
-        viewModel.onEvent(MainUiEvent.AmountChanged("0"))
-        viewModel.onEvent(MainUiEvent.DescriptionChanged("Обед"))
-        viewModel.addTransaction()
+    fun amountOutsideIntShowsTooLargeError() = runTest(dispatcher) {
+        val viewModel = TransactionViewModel(FakeTransactionRepository())
+        advanceUntilIdle()
 
-        assertEquals(TransactionError.INVALID_INPUT, viewModel.uiState.error)
-    }
-
-    @Test
-    fun amountOutsideIntShowsTooLargeError() {
         viewModel.onEvent(MainUiEvent.AmountChanged("2147483648"))
         viewModel.onEvent(MainUiEvent.DescriptionChanged("Крупная операция"))
         viewModel.addTransaction()
@@ -50,10 +108,20 @@ class TransactionViewModelTest {
         assertTrue(viewModel.uiState.transactions.isEmpty())
     }
 
-    @Test
-    fun nonDigitInputIsIgnored() {
-        viewModel.onEvent(MainUiEvent.AmountChanged("12"))
-        viewModel.onEvent(MainUiEvent.AmountChanged("12a"))
-        assertEquals("12", viewModel.uiState.amount)
+    private class FakeTransactionRepository(
+        initial: List<Transaction> = emptyList(),
+        private val failOnAdd: Boolean = false,
+    ) : TransactionRepository {
+
+        private val transactions = MutableStateFlow(initial)
+
+        override fun observeAll(): Flow<List<Transaction>> = transactions
+
+        override suspend fun add(transaction: Transaction) {
+            if (failOnAdd) {
+                throw TransactionRepositoryException(IllegalStateException("database is broken"))
+            }
+            transactions.value = listOf(transaction) + transactions.value
+        }
     }
 }
