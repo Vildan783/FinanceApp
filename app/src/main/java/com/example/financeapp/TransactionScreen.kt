@@ -29,8 +29,13 @@ private val ScreenPadding = 24.dp
 private val ItemSpacing = 12.dp
 
 @Composable
-@Suppress("FunctionNaming")
-internal fun TransactionScreen(viewModel: TransactionViewModel, showBalance: Boolean, onOpenSettings: () -> Unit) {
+@Suppress("FunctionNaming", "FunctionSignature")
+internal fun TransactionScreen(
+    viewModel: TransactionViewModel,
+    showBalance: Boolean,
+    onOpenSettings: () -> Unit,
+    onOpenAsync: () -> Unit,
+) {
     val state = viewModel.uiState
     Surface(modifier = Modifier.fillMaxSize()) {
         Column(
@@ -44,8 +49,13 @@ internal fun TransactionScreen(viewModel: TransactionViewModel, showBalance: Boo
                 text = stringResource(R.string.transaction_title),
                 style = MaterialTheme.typography.headlineMedium,
             )
-            TextButton(onClick = onOpenSettings) {
-                Text(stringResource(R.string.settings_title))
+            Row(horizontalArrangement = Arrangement.spacedBy(ItemSpacing)) {
+                TextButton(onClick = onOpenSettings) {
+                    Text(stringResource(R.string.settings_title))
+                }
+                TextButton(onClick = onOpenAsync) {
+                    Text(stringResource(R.string.async_open))
+                }
             }
             if (showBalance) {
                 Text(

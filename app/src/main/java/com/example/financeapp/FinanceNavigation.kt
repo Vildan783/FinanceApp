@@ -31,9 +31,12 @@ import androidx.lifecycle.viewmodel.compose.viewModel
 import androidx.navigation.compose.NavHost
 import androidx.navigation.compose.composable
 import androidx.navigation.compose.rememberNavController
+import com.example.financeapp.coroutines.AsyncTransactionsScreen
+import com.example.financeapp.coroutines.AsyncTransactionsViewModel
 
 private const val TRANSACTIONS_ROUTE = "transactions"
 private const val SETTINGS_ROUTE = "settings"
+private const val ASYNC_ROUTE = "async"
 private val ScreenPadding = 24.dp
 private val ItemSpacing = 16.dp
 
@@ -60,6 +63,17 @@ internal fun FinanceNavigation() {
                         launchSingleTop = true
                     }
                 },
+                onOpenAsync = {
+                    navController.navigate(ASYNC_ROUTE) {
+                        launchSingleTop = true
+                    }
+                },
+            )
+        }
+        composable(ASYNC_ROUTE) {
+            AsyncTransactionsScreen(
+                viewModel = viewModel<AsyncTransactionsViewModel>(),
+                onBack = { navController.navigateUp() },
             )
         }
         composable(SETTINGS_ROUTE) {
