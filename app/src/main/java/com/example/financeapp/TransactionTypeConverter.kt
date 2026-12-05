@@ -1,6 +1,7 @@
 package com.example.financeapp
 
 import androidx.room.TypeConverter
+import com.example.financeapp.domain.TransactionType
 
 internal class TransactionTypeConverter {
     @TypeConverter

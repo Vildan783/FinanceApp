@@ -1,8 +1,4 @@
 <resources>
-    <string name="transaction_count">Операций: %1$d</string>
-    <string name="settings_title">Настройки</string>
-    <string name="settings_show_balance">Показывать баланс</string>
-    <string name="settings_back">Назад</string>
     <string name="app_name">FinanceApp</string>
     <string name="test_screen_message">FinanceApp запущен и готов к тестированию</string>
     <string name="check_button">Проверить</string>
@@ -23,4 +19,38 @@
     <string name="transaction_history_expense">%1$s: -%2$d ₽</string>
     <string name="transaction_loading">Загрузка операций…</string>
     <string name="transaction_database_error">Не удалось прочитать или сохранить операции</string>
+    <string name="transaction_count">Операций: %1$d</string>
+    <string name="settings_title">Настройки</string>
+    <string name="settings_show_balance">Показывать баланс</string>
+    <string name="settings_back">Назад</string>
+    <string name="async_open">Асинхронная загрузка</string>
+    <string name="async_title">Асинхронная загрузка операций</string>
+    <string name="async_back">Назад</string>
+    <string name="async_load">Загрузить операции</string>
+    <string name="async_retry">Повторить</string>
+    <string name="async_simulate_error">Имитировать ошибку</string>
+    <string name="async_error">Не удалось загрузить операции. Попробуйте ещё раз.</string>
+    <string name="history_title">История операций</string>
+    <string name="history_balance">Баланс: %1$d ₽</string>
+    <string name="history_empty">Операций пока нет</string>
+    <string name="history_add">Добавить операцию</string>
+    <string name="history_loading">Загрузка истории…</string>
+    <string name="history_error">Не удалось загрузить операции</string>
+    <string name="history_retry">Повторить</string>
+    <string name="editor_title">Новая операция</string>
+    <string name="editor_back">Назад</string>
+    <string name="editor_income">Доход</string>
+    <string name="editor_expense">Расход</string>
+    <string name="editor_amount">Сумма, ₽</string>
+    <string name="editor_description">Описание</string>
+    <string name="editor_save">Сохранить</string>
+    <string name="editor_saving">Сохранение…</string>
+    <string name="editor_amount_error">Введите сумму больше нуля</string>
+    <string name="editor_description_error">Введите описание</string>
+    <string name="editor_save_error">Не удалось сохранить операцию. Попробуйте ещё раз.</string>
+    <string name="practice_back">Назад</string>
+    <string name="practice04_short">Практика 4</string>
+    <string name="practice07_short">Практика 7</string>
+    <string name="practice04_title">Практика 4. Доход и расход</string>
+    <string name="practice07_title">Практика 7. Экран транзакции</string>
 </resources>
