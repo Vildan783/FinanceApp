@@ -8,6 +8,7 @@ import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.WindowInsets
 import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.safeDrawing
 import androidx.compose.foundation.layout.windowInsetsPadding
@@ -20,13 +21,15 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
-import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
 
-private const val AMOUNT = 100
+private const val INCOME_AMOUNT = 500
+private const val EXPENSE_AMOUNT = 250
+private val ScreenPadding = 24.dp
+private val ItemSpacing = 12.dp
 
 class MainActivity : ComponentActivity() {
     override fun onCreate(savedInstanceState: Bundle?) {
@@ -59,12 +62,8 @@ private fun FinanceAppScreen() {
             modifier = Modifier
                 .fillMaxSize()
                 .windowInsetsPadding(WindowInsets.safeDrawing)
-                .padding(horizontal = 60.dp),
-            horizontalAlignment = Alignment.CenterHorizontally,
-            verticalArrangement = Arrangement.spacedBy(
-                space = 24.dp,
-                alignment = Alignment.CenterVertically,
-            ),
+                .padding(ScreenPadding),
+            verticalArrangement = Arrangement.spacedBy(ItemSpacing),
         ) {
             Text(
                 text = stringResource(
@@ -74,16 +73,30 @@ private fun FinanceAppScreen() {
                 ),
                 style = MaterialTheme.typography.headlineSmall,
             )
-            Button(onClick = {
-                val transaction = Transaction(AMOUNT, TransactionType.DEPOSIT)
-                state = reduce(state, MainUiEvent.AddTransaction(transaction))
-            }) {
+            Button(
+                onClick = {
+                    state = reduce(
+                        state,
+                        MainUiEvent.AddTransaction(
+                            Transaction(INCOME_AMOUNT, TransactionType.INCOME),
+                        ),
+                    )
+                },
+                modifier = Modifier.fillMaxWidth(),
+            ) {
                 Text(text = stringResource(R.string.add_income_button))
             }
-            Button(onClick = {
-                val transaction = Transaction(AMOUNT, TransactionType.WITHDRAW)
-                state = reduce(state, MainUiEvent.AddTransaction(transaction))
-            }) {
+            Button(
+                onClick = {
+                    state = reduce(
+                        state,
+                        MainUiEvent.AddTransaction(
+                            Transaction(EXPENSE_AMOUNT, TransactionType.EXPENSE),
+                        ),
+                    )
+                },
+                modifier = Modifier.fillMaxWidth(),
+            ) {
                 Text(text = stringResource(R.string.add_expense_button))
             }
         }

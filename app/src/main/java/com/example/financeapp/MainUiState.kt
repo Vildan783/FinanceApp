@@ -1,36 +1,37 @@
 package com.example.financeapp
 
+private const val INITIAL_BALANCE = 25_000
+
 internal data class MainUiState(
-    val balance: Int = 0,
+    val balance: Int = INITIAL_BALANCE,
     val count: Int = 0,
-    // Какое начальное значение у баланса?
-    // Как посчитать выполненные операции?
 )
 
 internal enum class TransactionType {
-    DEPOSIT,
-    WITHDRAW,
-    // Какие два типа нужны кнопкам?
+    INCOME,
+    EXPENSE,
 }
 
 internal data class Transaction(
-    val amount: Int = 0,
+    val amount: Int,
     val type: TransactionType,
-    // Какие два свойства полностью описывают операцию?
 )
 
 internal sealed interface MainUiEvent {
     data class AddTransaction(val transaction: Transaction) : MainUiEvent
-    // Одно событие должно переносить созданную транзакцию
 }
 
 internal fun reduce(state: MainUiState, event: MainUiEvent): MainUiState = when (event) {
     is MainUiEvent.AddTransaction -> {
-        val balancenew = when (event.transaction.type) {
-            TransactionType.DEPOSIT -> state.balance + event.transaction.amount
-            TransactionType.WITHDRAW -> state.balance - event.transaction.amount
+        val transaction = event.transaction
+        require(transaction.amount > 0)
+        val change = when (transaction.type) {
+            TransactionType.INCOME -> transaction.amount
+            TransactionType.EXPENSE -> -transaction.amount
         }
-        state.copy(count = state.count + 1, balance = balancenew)
+        state.copy(
+            balance = state.balance + change,
+            count = state.count + 1,
+        )
     }
-    // Получите данные события и верните новое состояние
 }
