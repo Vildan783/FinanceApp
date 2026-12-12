@@ -9,9 +9,12 @@ import androidx.lifecycle.viewmodel.compose.viewModel
 import androidx.navigation.compose.NavHost
 import androidx.navigation.compose.composable
 import androidx.navigation.compose.rememberNavController
+import com.example.financeapp.coroutines.AsyncTransactionsScreen
+import com.example.financeapp.coroutines.AsyncTransactionsViewModel
 
 private const val TRANSACTIONS_ROUTE = "transactions"
 private const val SETTINGS_ROUTE = "settings"
+private const val ASYNC_ROUTE = "async"
 
 @Composable
 @Suppress("FunctionNaming")
@@ -29,11 +32,16 @@ internal fun FinanceNavigation(repository: TransactionRepository) {
             TransactionScreen(
                 viewModel = transactionViewModel,
                 showBalance = settings.showBalance,
-                onOpenSettings = {
-                    navController.navigate(SETTINGS_ROUTE) {
-                        launchSingleTop = true
-                    }
-                },
+                links = TransactionLinks(
+                    onOpenSettings = { navController.navigate(SETTINGS_ROUTE) { launchSingleTop = true } },
+                    onOpenAsync = { navController.navigate(ASYNC_ROUTE) { launchSingleTop = true } },
+                ),
+            )
+        }
+        composable(ASYNC_ROUTE) {
+            AsyncTransactionsScreen(
+                viewModel = viewModel<AsyncTransactionsViewModel>(),
+                onBack = { navController.navigateUp() },
             )
         }
         composable(SETTINGS_ROUTE) {

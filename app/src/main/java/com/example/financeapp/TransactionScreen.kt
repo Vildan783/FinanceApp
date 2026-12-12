@@ -28,9 +28,11 @@ import androidx.compose.ui.unit.dp
 private val ScreenPadding = 24.dp
 private val ItemSpacing = 12.dp
 
+internal data class TransactionLinks(val onOpenSettings: () -> Unit, val onOpenAsync: () -> Unit)
+
 @Composable
 @Suppress("FunctionNaming")
-internal fun TransactionScreen(viewModel: TransactionViewModel, showBalance: Boolean, onOpenSettings: () -> Unit) {
+internal fun TransactionScreen(viewModel: TransactionViewModel, showBalance: Boolean, links: TransactionLinks) {
     val state = viewModel.uiState
     Surface(modifier = Modifier.fillMaxSize()) {
         Column(
@@ -44,8 +46,11 @@ internal fun TransactionScreen(viewModel: TransactionViewModel, showBalance: Boo
                 text = stringResource(R.string.transaction_title),
                 style = MaterialTheme.typography.headlineMedium,
             )
-            TextButton(onClick = onOpenSettings) {
+            TextButton(onClick = links.onOpenSettings) {
                 Text(stringResource(R.string.settings_title))
+            }
+            TextButton(onClick = links.onOpenAsync) {
+                Text(stringResource(R.string.async_open))
             }
             BalanceSummary(state = state, showBalance = showBalance)
             if (state.isLoading) {
