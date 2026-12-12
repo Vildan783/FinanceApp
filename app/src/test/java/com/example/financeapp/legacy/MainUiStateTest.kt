@@ -1,4 +1,4 @@
-package com.example.financeapp
+package com.example.financeapp.legacy
 
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertThrows
@@ -64,7 +64,9 @@ class MainUiStateTest {
     fun largestFittingIncomeIsApplied() {
         val updated = reduce(
             MainUiState(balance = 0, count = 0),
-            MainUiEvent.AddTransaction(Transaction(amount = Int.MAX_VALUE, type = TransactionType.INCOME)),
+            MainUiEvent.AddTransaction(
+                Transaction(amount = Int.MAX_VALUE, type = TransactionType.INCOME),
+            ),
         )
 
         assertEquals(Int.MAX_VALUE, updated.balance)
