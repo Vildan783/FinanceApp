@@ -1,116 +1,231 @@
 package com.example.financeapp
 
+import android.database.sqlite.SQLiteException
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.ExperimentalCoroutinesApi
+import kotlinx.coroutines.flow.Flow
+import kotlinx.coroutines.flow.MutableStateFlow
+import kotlinx.coroutines.flow.flow
+import kotlinx.coroutines.test.StandardTestDispatcher
+import kotlinx.coroutines.test.advanceUntilIdle
+import kotlinx.coroutines.test.resetMain
+import kotlinx.coroutines.test.runTest
+import kotlinx.coroutines.test.setMain
+import org.junit.After
 import org.junit.Assert.assertEquals
+import org.junit.Assert.assertFalse
 import org.junit.Assert.assertNull
+import org.junit.Assert.assertSame
 import org.junit.Assert.assertThrows
 import org.junit.Assert.assertTrue
+import org.junit.Before
 import org.junit.Test
 
+@OptIn(ExperimentalCoroutinesApi::class)
 class TransactionViewModelTest {
 
-    private val viewModel = TransactionViewModel()
+    private val dispatcher = StandardTestDispatcher()
 
-    @Test
-    fun incomeIsAddedAndFormIsCleared() {
-        viewModel.onEvent(MainUiEvent.TypeChanged(TransactionType.INCOME))
-        viewModel.onEvent(MainUiEvent.AmountChanged("500"))
-        viewModel.onEvent(MainUiEvent.DescriptionChanged("Стипендия"))
-        viewModel.addTransaction()
+    @Before
+    fun setUp() {
+        Dispatchers.setMain(dispatcher)
+    }
 
-        val state = viewModel.uiState
-        assertEquals(500, state.balance)
-        assertEquals(1, state.count)
-        assertEquals(TransactionType.INCOME, state.transactions.single().type)
-        assertEquals("", state.amount)
-        assertEquals("", state.description)
-        assertNull(state.error)
+    @After
+    fun tearDown() {
+        Dispatchers.resetMain()
     }
 
     @Test
-    fun expenseIsAddedAndFormIsCleared() {
+    fun historyIsLoadedAndBalanceUsesLong() = runTest(dispatcher) {
+        val viewModel = TransactionViewModel(
+            FakeTransactionRepository(
+                initial = listOf(
+                    Transaction(1_000, TransactionType.INCOME, "Стипендия"),
+                    Transaction(250, TransactionType.EXPENSE, "Обед"),
+                ),
+            ),
+        )
+
+        advanceUntilIdle()
+
+        assertEquals(750L, viewModel.uiState.balance)
+        assertEquals(2, viewModel.uiState.count)
+        assertFalse(viewModel.uiState.isLoading)
+    }
+
+    @Test
+    fun largeBalanceIsNotTruncated() = runTest(dispatcher) {
+        val viewModel = TransactionViewModel(
+            FakeTransactionRepository(
+                initial = listOf(
+                    Transaction(Int.MAX_VALUE, TransactionType.INCOME, "Первый доход"),
+                    Transaction(Int.MAX_VALUE, TransactionType.INCOME, "Второй доход"),
+                    Transaction(1, TransactionType.EXPENSE, "Расход"),
+                ),
+            ),
+        )
+
+        advanceUntilIdle()
+
+        assertEquals(4_294_967_293L, viewModel.uiState.balance)
+    }
+
+    @Test
+    fun newestTransactionStaysFirst() = runTest(dispatcher) {
+        val repository = FakeTransactionRepository()
+        val viewModel = TransactionViewModel(repository)
+        advanceUntilIdle()
+
+        save(viewModel, amount = "100", description = "Старая")
+        advanceUntilIdle()
+        save(viewModel, amount = "50", description = "Новая")
+        advanceUntilIdle()
+
+        assertEquals("Новая", viewModel.uiState.transactions.first().description)
+        assertEquals("Старая", viewModel.uiState.transactions.last().description)
+        assertEquals(2, repository.addCount)
+    }
+
+    @Test
+    fun expenseIsSavedAndFormIsCleared() = runTest(dispatcher) {
+        val viewModel = TransactionViewModel(FakeTransactionRepository())
+        advanceUntilIdle()
+
+        save(viewModel, amount = "250", description = "Кофе")
+        advanceUntilIdle()
+
+        assertEquals(-250L, viewModel.uiState.balance)
+        assertEquals(1, viewModel.uiState.count)
+        assertEquals("", viewModel.uiState.amount)
+        assertEquals("", viewModel.uiState.description)
+        assertNull(viewModel.uiState.error)
+    }
+
+    @Test
+    fun incomeIsSaved() = runTest(dispatcher) {
+        val viewModel = TransactionViewModel(FakeTransactionRepository())
+        advanceUntilIdle()
+
+        viewModel.onEvent(MainUiEvent.TypeChanged(TransactionType.INCOME))
+        save(viewModel, amount = "500", description = "Стипендия")
+        advanceUntilIdle()
+
+        assertEquals(500L, viewModel.uiState.balance)
+        assertEquals(TransactionType.INCOME, viewModel.uiState.transactions.single().type)
+    }
+
+    @Test
+    fun saveFailureKeepsFormAndShowsDatabaseError() = runTest(dispatcher) {
+        val viewModel = TransactionViewModel(FakeTransactionRepository(failOnAdd = true))
+        advanceUntilIdle()
+
+        save(viewModel, amount = "250", description = "Кофе")
+        advanceUntilIdle()
+
+        assertEquals(TransactionError.DATABASE_ERROR, viewModel.uiState.error)
+        assertTrue(viewModel.uiState.saveFailed)
+        assertEquals("250", viewModel.uiState.amount)
+        assertEquals("Кофе", viewModel.uiState.description)
+        assertTrue(viewModel.uiState.transactions.isEmpty())
+    }
+
+    @Test
+    fun secondSaveWhileSavingIsIgnored() = runTest(dispatcher) {
+        val repository = FakeTransactionRepository()
+        val viewModel = TransactionViewModel(repository)
+        advanceUntilIdle()
+
         viewModel.onEvent(MainUiEvent.AmountChanged("250"))
         viewModel.onEvent(MainUiEvent.DescriptionChanged("Кофе"))
         viewModel.addTransaction()
+        viewModel.addTransaction()
+        advanceUntilIdle()
 
-        val state = viewModel.uiState
-        assertEquals(-250, state.balance)
-        assertEquals(1, state.count)
-        assertEquals(1, state.transactions.size)
-        assertEquals("Кофе", state.transactions.single().description)
-        assertEquals("", state.amount)
-        assertEquals("", state.description)
+        assertEquals(1, repository.addCount)
+        assertEquals(1, viewModel.uiState.transactions.size)
     }
 
     @Test
-    fun emptyDescriptionShowsInvalidInputError() {
+    fun emptyDescriptionShowsInvalidInputError() = runTest(dispatcher) {
+        val viewModel = TransactionViewModel(FakeTransactionRepository())
+        advanceUntilIdle()
+
         viewModel.onEvent(MainUiEvent.AmountChanged("500"))
         viewModel.addTransaction()
 
         assertEquals(TransactionError.INVALID_INPUT, viewModel.uiState.error)
-        assertEquals(0, viewModel.uiState.balance)
+        assertEquals(0L, viewModel.uiState.balance)
     }
 
     @Test
-    fun zeroAmountShowsInvalidInputError() {
-        viewModel.onEvent(MainUiEvent.AmountChanged("0"))
-        viewModel.onEvent(MainUiEvent.DescriptionChanged("Обед"))
-        viewModel.addTransaction()
+    fun zeroAmountShowsInvalidInputError() = runTest(dispatcher) {
+        val viewModel = TransactionViewModel(FakeTransactionRepository())
+        advanceUntilIdle()
+
+        save(viewModel, amount = "0", description = "Обед")
 
         assertEquals(TransactionError.INVALID_INPUT, viewModel.uiState.error)
         assertTrue(viewModel.uiState.transactions.isEmpty())
     }
 
     @Test
-    fun amountOutsideIntShowsTooLargeError() {
-        viewModel.onEvent(MainUiEvent.AmountChanged("2147483648"))
-        viewModel.onEvent(MainUiEvent.DescriptionChanged("Крупная операция"))
-        viewModel.addTransaction()
+    fun nonDigitInputIsIgnored() = runTest(dispatcher) {
+        val viewModel = TransactionViewModel(FakeTransactionRepository())
+        advanceUntilIdle()
 
-        assertEquals(TransactionError.AMOUNT_TOO_LARGE, viewModel.uiState.error)
-        assertTrue(viewModel.uiState.transactions.isEmpty())
-    }
-
-    @Test
-    fun balanceOverflowShowsTooLargeError() {
-        viewModel.onEvent(MainUiEvent.TypeChanged(TransactionType.INCOME))
-        viewModel.onEvent(MainUiEvent.AmountChanged(Int.MAX_VALUE.toString()))
-        viewModel.onEvent(MainUiEvent.DescriptionChanged("Первый доход"))
-        viewModel.addTransaction()
-
-        viewModel.onEvent(MainUiEvent.AmountChanged("1"))
-        viewModel.onEvent(MainUiEvent.DescriptionChanged("Второй доход"))
-        viewModel.addTransaction()
-
-        assertEquals(Int.MAX_VALUE, viewModel.uiState.balance)
-        assertEquals(1, viewModel.uiState.count)
-        assertEquals(TransactionError.AMOUNT_TOO_LARGE, viewModel.uiState.error)
-    }
-
-    @Test
-    fun nonDigitInputIsIgnored() {
         viewModel.onEvent(MainUiEvent.AmountChanged("12"))
         viewModel.onEvent(MainUiEvent.AmountChanged("12a"))
+
         assertEquals("12", viewModel.uiState.amount)
     }
 
     @Test
-    fun reduceAppliesIncomeAndExpenseInOrder() {
-        val income = reduce(
-            MainUiState(),
+    fun amountOutsideIntShowsTooLargeError() = runTest(dispatcher) {
+        val viewModel = TransactionViewModel(FakeTransactionRepository())
+        advanceUntilIdle()
+
+        save(viewModel, amount = "2147483648", description = "Крупная операция")
+
+        assertEquals(TransactionError.AMOUNT_TOO_LARGE, viewModel.uiState.error)
+        assertTrue(viewModel.uiState.transactions.isEmpty())
+    }
+
+    @Test
+    fun loadFailureThenRetry() = runTest(dispatcher) {
+        val repository = FakeTransactionRepository(failOnObserve = true)
+        val viewModel = TransactionViewModel(repository)
+        advanceUntilIdle()
+
+        assertEquals(TransactionError.DATABASE_ERROR, viewModel.uiState.error)
+        assertFalse(viewModel.uiState.isLoading)
+
+        repository.failOnObserve = false
+        viewModel.retry()
+        advanceUntilIdle()
+
+        assertNull(viewModel.uiState.error)
+        assertFalse(viewModel.uiState.isLoading)
+    }
+
+    @Test
+    fun reduceKeepsAddTransactionAndLongBalance() {
+        val updated = reduce(
+            MainUiState(isLoading = false),
             MainUiEvent.AddTransaction(
-                Transaction(amount = 500, type = TransactionType.INCOME, description = "Стипендия"),
+                Transaction(Int.MAX_VALUE, TransactionType.INCOME, "Доход"),
             ),
         )
         val both = reduce(
-            income,
+            updated,
             MainUiEvent.AddTransaction(
-                Transaction(amount = 250, type = TransactionType.EXPENSE, description = "Кофе"),
+                Transaction(1, TransactionType.INCOME, "Ещё"),
             ),
         )
 
-        assertEquals(250, both.balance)
+        assertEquals(Int.MAX_VALUE.toLong() + 1L, both.balance)
+        assertEquals("Ещё", both.transactions.first().description)
         assertEquals(2, both.count)
-        assertEquals("Кофе", both.transactions.last().description)
     }
 
     @Test
@@ -118,25 +233,48 @@ class TransactionViewModelTest {
         assertThrows(IllegalArgumentException::class.java) {
             reduce(
                 MainUiState(),
-                MainUiEvent.AddTransaction(
-                    Transaction(amount = 0, type = TransactionType.EXPENSE, description = "Пусто"),
-                ),
+                MainUiEvent.AddTransaction(Transaction(0, TransactionType.EXPENSE, "Пусто")),
             )
         }
     }
 
     @Test
-    fun reduceReportsBalanceOverflow() {
-        val full = MainUiState(balance = Int.MAX_VALUE)
-        val updated = reduce(
-            full,
-            MainUiEvent.AddTransaction(
-                Transaction(amount = 1, type = TransactionType.INCOME, description = "Лишнее"),
-            ),
-        )
+    fun typeParsingErrorIsNotReportedAsDatabaseError() {
+        val parsing = IllegalArgumentException("INCOME_OR_EXPENSE")
+        assertSame(parsing, storageFailure(parsing))
 
-        assertEquals(Int.MAX_VALUE, updated.balance)
-        assertEquals(TransactionError.AMOUNT_TOO_LARGE, updated.error)
-        assertTrue(updated.transactions.isEmpty())
+        val database = SQLiteException("disk")
+        val wrapped = storageFailure(database)
+        assertTrue(wrapped is TransactionRepositoryException)
+        assertSame(database, wrapped.cause)
+    }
+
+    private fun save(viewModel: TransactionViewModel, amount: String, description: String) {
+        viewModel.onEvent(MainUiEvent.AmountChanged(amount))
+        viewModel.onEvent(MainUiEvent.DescriptionChanged(description))
+        viewModel.addTransaction()
+    }
+
+    private class FakeTransactionRepository(
+        initial: List<Transaction> = emptyList(),
+        var failOnObserve: Boolean = false,
+        private val failOnAdd: Boolean = false,
+    ) : TransactionRepository {
+        var addCount: Int = 0
+        private val transactions = MutableStateFlow(initial)
+
+        override fun observeAll(): Flow<List<Transaction>> = if (failOnObserve) {
+            flow { throw TransactionRepositoryException(IllegalStateException("database is broken")) }
+        } else {
+            transactions
+        }
+
+        override suspend fun add(transaction: Transaction) {
+            if (failOnAdd) {
+                throw TransactionRepositoryException(IllegalStateException("database is broken"))
+            }
+            addCount += 1
+            transactions.value = listOf(transaction) + transactions.value
+        }
     }
 }
