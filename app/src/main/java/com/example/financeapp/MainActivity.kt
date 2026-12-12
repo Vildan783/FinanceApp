@@ -8,19 +8,13 @@ import androidx.compose.material3.MaterialTheme
 import androidx.compose.runtime.Composable
 
 class MainActivity : ComponentActivity() {
-    private val repository: TransactionRepository by lazy {
-        RoomTransactionRepository(
-            TransactionDatabase.open(applicationContext).transactionDao(),
-        )
-    }
-
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
         enableEdgeToEdge()
-        val transactions = repository
+        val repository = (application as FinanceApplication).repository
         setContent {
             FinanceAppTheme {
-                FinanceNavigation(repository = transactions)
+                FinanceApp(repository)
             }
         }
     }

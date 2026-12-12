@@ -1,4 +1,4 @@
-package com.example.financeapp
+package com.example.financeapp.data
 
 import android.content.Context
 import androidx.room.Database
@@ -8,14 +8,9 @@ import androidx.room.TypeConverters
 
 private const val DATABASE_NAME = "finance.db"
 
-@Database(
-    entities = [TransactionEntity::class],
-    version = 1,
-    exportSchema = false,
-)
+@Database(entities = [TransactionEntity::class], version = 1, exportSchema = false)
 @TypeConverters(TransactionTypeConverter::class)
 internal abstract class TransactionDatabase : RoomDatabase() {
-
     abstract fun transactionDao(): TransactionDao
 
     companion object {

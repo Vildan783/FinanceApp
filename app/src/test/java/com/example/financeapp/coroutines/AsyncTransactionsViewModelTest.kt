@@ -1,6 +1,6 @@
 package com.example.financeapp.coroutines
 
-import com.example.financeapp.TransactionType
+import com.example.financeapp.domain.TransactionType
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.test.StandardTestDispatcher

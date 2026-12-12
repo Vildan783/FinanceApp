@@ -21,7 +21,7 @@ import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.example.financeapp.R
-import com.example.financeapp.TransactionType
+import com.example.financeapp.domain.TransactionType
 
 private val ScreenPadding = 24.dp
 private val ItemSpacing = 12.dp

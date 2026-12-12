@@ -1,7 +1,7 @@
 package com.example.financeapp.coroutines
 
-import com.example.financeapp.Transaction
-import com.example.financeapp.TransactionType
+import com.example.financeapp.domain.Transaction
+import com.example.financeapp.domain.TransactionType
 import java.io.IOException
 import kotlinx.coroutines.delay
 

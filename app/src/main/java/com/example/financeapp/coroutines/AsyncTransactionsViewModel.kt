@@ -2,7 +2,7 @@ package com.example.financeapp.coroutines
 
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
-import com.example.financeapp.Transaction
+import com.example.financeapp.domain.Transaction
 import java.io.IOException
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.flow.MutableStateFlow

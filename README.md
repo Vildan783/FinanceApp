@@ -1,5 +1,51 @@
 # FinanceApp — порядок сдачи домашней работы
 
+## Архитектура
+
+Приложение разделено на три слоя. `domain` описывает операцию и контракт хранилища. `data` реализует контракт через Room. `ui` показывает историю, редактор и настройки: экран отправляет намерение во ViewModel и рисует `StateFlow`.
+
+```mermaid
+flowchart TB
+    subgraph uiLayer [ui]
+        History[HistoryScreen]
+        Editor[EditorScreen]
+        Settings[SettingsScreen]
+        HistoryVm[HistoryViewModel]
+        EditorVm[EditorViewModel]
+        History --> HistoryVm
+        Editor --> EditorVm
+    end
+    subgraph domainLayer [domain]
+        Model[Transaction]
+        Port[TransactionRepository]
+    end
+    subgraph dataLayer [data]
+        RoomRepo[RoomTransactionRepository]
+        Db[TransactionDatabase]
+        RoomRepo --> Db
+    end
+    App[FinanceApplication]
+    HistoryVm --> Port
+    EditorVm --> Port
+    RoomRepo -.-> Port
+    Model --- Port
+    App --> RoomRepo
+    App --> History
+    App --> Editor
+    App --> Settings
+```
+
+Так слои совпадают с MVVM и SOLID:
+
+- **Model** — `domain`: сумма больше нуля проверяется здесь, баланс считается как `Long`, чтобы не обрезать значение до `Int`.
+- **View** — Compose-экраны. Они не открывают базу и не решают, можно ли сохранить операцию.
+- **ViewModel** — `HistoryViewModel` и `EditorViewModel` держат состояние экрана и вызывают репозиторий.
+- **S** — у каждого слоя одна причина меняться: правила операции, способ хранения, внешний вид.
+- **O** — новый источник данных добавляется реализацией `TransactionRepository`, без правки экранов.
+- **L** — `RoomTransactionRepository` подставляется вместо контракта, в том числе в тестах через фиктивный репозиторий.
+- **I** — контракт репозитория содержит только чтение списка и добавление операции.
+- **D** — ViewModel зависит от абстракции `domain`, а `FinanceApplication` один раз создаёт Room и передаёт его вниз. База не создаётся в `Activity.onCreate`.
+
 Домашняя работа сдаётся через отдельную Git-ветку и Pull Request. Отправлять изменения напрямую в ветку `master` нельзя.
 
 После открытия или обновления Pull Request GitHub автоматически:

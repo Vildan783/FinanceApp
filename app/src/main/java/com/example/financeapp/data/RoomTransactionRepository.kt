@@ -1,18 +1,13 @@
-package com.example.financeapp
+package com.example.financeapp.data
 
 import android.database.sqlite.SQLiteException
+import com.example.financeapp.domain.Transaction
+import com.example.financeapp.domain.TransactionRepository
+import com.example.financeapp.domain.TransactionRepositoryException
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.catch
 import kotlinx.coroutines.flow.map
-
-internal interface TransactionRepository {
-    fun observeAll(): Flow<List<Transaction>>
-
-    suspend fun add(transaction: Transaction)
-}
-
-internal class TransactionRepositoryException(cause: Throwable) : Exception(cause)
 
 internal fun storageFailure(error: Throwable): Throwable = when (error) {
     is CancellationException -> error
@@ -21,11 +16,9 @@ internal fun storageFailure(error: Throwable): Throwable = when (error) {
     else -> error
 }
 
-internal class RoomTransactionRepository(
-    private val dao: TransactionDao,
-) : TransactionRepository {
+internal class RoomTransactionRepository(private val dao: TransactionDao) : TransactionRepository {
 
-    override fun observeAll(): Flow<List<Transaction>> = dao.observeAll()
+    override fun observeTransactions(): Flow<List<Transaction>> = dao.observeAll()
         .map { entities -> entities.map(TransactionEntity::toDomain) }
         .catch { error -> throw storageFailure(error) }
 

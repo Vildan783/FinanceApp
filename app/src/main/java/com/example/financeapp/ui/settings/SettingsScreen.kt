@@ -1,4 +1,4 @@
-package com.example.financeapp
+package com.example.financeapp.ui.settings
 
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
@@ -21,6 +21,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.unit.dp
+import com.example.financeapp.R
 
 private val ScreenPadding = 24.dp
 private val ItemSpacing = 16.dp
@@ -35,10 +36,7 @@ internal fun SettingsScreen(showBalance: Boolean, onShowBalanceChange: (Boolean)
                 .padding(ScreenPadding),
             verticalArrangement = Arrangement.spacedBy(ItemSpacing),
         ) {
-            Text(
-                text = stringResource(R.string.settings_title),
-                style = MaterialTheme.typography.headlineMedium,
-            )
+            Text(text = stringResource(R.string.settings_title), style = MaterialTheme.typography.headlineMedium)
             Row(
                 modifier = Modifier
                     .fillMaxWidth()
@@ -50,10 +48,7 @@ internal fun SettingsScreen(showBalance: Boolean, onShowBalanceChange: (Boolean)
                 horizontalArrangement = Arrangement.SpaceBetween,
                 verticalAlignment = Alignment.CenterVertically,
             ) {
-                Text(
-                    text = stringResource(R.string.settings_show_balance),
-                    modifier = Modifier.weight(1f),
-                )
+                Text(text = stringResource(R.string.settings_show_balance), modifier = Modifier.weight(1f))
                 Switch(checked = showBalance, onCheckedChange = null)
             }
             TextButton(onClick = onBack) {
