@@ -50,7 +50,7 @@ class TransactionViewModelTest {
         advanceUntilIdle()
 
         assertEquals(750L, viewModel.uiState.balance)
-        assertEquals(2, viewModel.uiState.count)
+        assertEquals(2, viewModel.uiState.transactionCount)
         assertFalse(viewModel.uiState.isLoading)
     }
 
@@ -96,7 +96,7 @@ class TransactionViewModelTest {
         advanceUntilIdle()
 
         assertEquals(-250L, viewModel.uiState.balance)
-        assertEquals(1, viewModel.uiState.count)
+        assertEquals(1, viewModel.uiState.transactionCount)
         assertEquals("", viewModel.uiState.amount)
         assertEquals("", viewModel.uiState.description)
         assertNull(viewModel.uiState.error)
@@ -225,7 +225,7 @@ class TransactionViewModelTest {
 
         assertEquals(Int.MAX_VALUE.toLong() + 1L, both.balance)
         assertEquals("Ещё", both.transactions.first().description)
-        assertEquals(2, both.count)
+        assertEquals(2, both.transactionCount)
     }
 
     @Test

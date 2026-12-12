@@ -30,7 +30,7 @@ private val ItemSpacing = 12.dp
 
 @Composable
 @Suppress("FunctionNaming")
-internal fun TransactionScreen(viewModel: TransactionViewModel) {
+internal fun TransactionScreen(viewModel: TransactionViewModel, showBalance: Boolean, onOpenSettings: () -> Unit) {
     val state = viewModel.uiState
     Surface(modifier = Modifier.fillMaxSize()) {
         Column(
@@ -44,10 +44,10 @@ internal fun TransactionScreen(viewModel: TransactionViewModel) {
                 text = stringResource(R.string.transaction_title),
                 style = MaterialTheme.typography.headlineMedium,
             )
-            Text(
-                text = stringResource(R.string.balance_summary, state.balance, state.count),
-                style = MaterialTheme.typography.headlineSmall,
-            )
+            TextButton(onClick = onOpenSettings) {
+                Text(stringResource(R.string.settings_title))
+            }
+            BalanceSummary(state = state, showBalance = showBalance)
             if (state.isLoading) {
                 Text(stringResource(R.string.transaction_loading))
             }
@@ -57,6 +57,17 @@ internal fun TransactionScreen(viewModel: TransactionViewModel) {
             }
         }
     }
+}
+
+@Composable
+@Suppress("FunctionNaming")
+private fun BalanceSummary(state: MainUiState, showBalance: Boolean) {
+    val text = if (showBalance) {
+        stringResource(R.string.balance_summary, state.balance, state.transactionCount)
+    } else {
+        stringResource(R.string.transaction_count, state.transactionCount)
+    }
+    Text(text = text, style = MaterialTheme.typography.headlineSmall)
 }
 
 @Composable
